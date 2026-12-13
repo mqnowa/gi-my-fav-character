@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>原神お気に入りキャラまとめ画像メーカー</title>
+  <meta
+    name="description"
+    content="原神のキャラクターを元素ごと・地域ごと・武器ごとに選び、縦長トリミング横並びのまとめ画像（PNG）として保存・共有できるウェブツールです。"
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 上部固定ヘッダー -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="header-left">
+        <a href="./" class="brand" aria-label="原神お気に入りキャラまとめ画像メーカー ホーム">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 2.5L14.7 9.3L21.5 12L14.7 14.7L12 21.5L9.3 14.7L2.5 12L9.3 9.3L12 2.5Z" />
+            </svg>
+          </span>
+          <span class="brand-text">原神お気に入りキャラまとめ</span>
+        </a>
+      </div>
+
+      <div class="header-search-wrap">
+        <div class="search-field">
+          <svg class="search-field-icon icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="globalSearchInput"
+            class="search-input"
+            placeholder="キャラクター名で検索して枠に追加"
+            autocomplete="off"
+            aria-label="キャラクター名で検索"
+          />
+          <button
+            type="button"
+            id="globalSearchClear"
+            class="search-clear-btn"
+            aria-label="検索語をクリア"
+            hidden
+          >
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <div
+          id="globalSearchDropdown"
+          class="search-dropdown"
+          role="listbox"
+          aria-label="検索結果"
+          hidden
+        ></div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="refreshDataBtn"
+          class="btn btn-secondary btn-header-refresh"
+          title="キャラクターデータを最新に更新"
+        >
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4" />
+            <path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" />
+          </svg>
+          <span class="btn-label">データ更新</span>
+        </button>
+
+        <button
+          type="button"
+          id="themeToggleBtn"
+          class="icon-btn"
+          aria-label="ライトモードとダークモードを切り替え"
+          title="外観テーマを切り替え"
+        >
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.35 15.35A8.5 8.5 0 0 1 8.65 3.65a8.5 8.5 0 1 0 11.7 11.7Z" />
+          </svg>
+        </button>
+
+        <button type="button" id="headerDownloadBtn" class="btn btn-primary">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" />
+          </svg>
+          <span class="btn-label">PNGを保存</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2カラムワークスペース：左メイン（上部プレビュー＋トリミング＋設定）、右サイド（キャラ選択） -->
+  <div class="workspace-shell">
+    <!-- 左メインカラム -->
+    <main class="preview-column">
+      <!-- ステータス・エラーバナー（必要時のみ表示） -->
+      <div id="statusBanner" class="status-banner" role="status" hidden></div>
+
+      <!-- 完成画像プレビュー & トリミング調整（最上部メイン） -->
+      <section id="previewSection" class="surface-card preview-card" aria-labelledby="modeHeading">
+        <div class="preview-toolbar">
+          <div class="preview-title-block">
+            <h1 id="modeHeading" class="page-title">元素ごとのお気に入り</h1>
+            <p class="meta-text" id="canvasDimensionsText">解像度 1920 × 1008 px（PNG・縦長横並び）</p>
+          </div>
+
+          <div class="preview-actions">
+            <button type="button" id="shareUrlBtn" class="btn btn-secondary">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1.5 1.5" />
+                <path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1.5-1.5" />
+              </svg>
+              <span>URL共有</span>
+            </button>
+            <button type="button" id="copyImageBtn" class="btn btn-secondary">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>画像をコピー</span>
+            </button>
+            <button type="button" id="downloadPngBtn" class="btn btn-primary">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" />
+              </svg>
+              <span>PNGをダウンロード</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- プレビューキャンバス＋直接ドラッグ＆ホイール操作用オーバーレイ -->
+        <div id="canvasStage" class="canvas-stage">
+          <div class="canvas-frame">
+            <canvas
+              id="summaryCanvas"
+              width="1920"
+              height="1080"
+              aria-label="生成されたお気に入りキャラまとめ画像"
+            ></canvas>
+            <div id="canvasOverlay" class="canvas-overlay" aria-label="画像スロットの選択とトリミング操作"></div>
+          </div>
+          <div id="canvasLoadingOverlay" class="canvas-loading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>画像を合成中...</span>
+          </div>
+        </div>
+
+        <p class="preview-hint meta-text">
+          画像をクリックして選択すると、ドラッグで上下左右の位置移動・マウスホイールで拡大縮小・ダブルクリックで初期位置リセットができます。未選択の枠をクリックするとキャラクターを選べます。
+        </p>
+
+        <div id="exportErrorBox" class="inline-alert" role="alert" hidden></div>
+
+        <hr class="divider" />
+
+        <!-- 画像ごとのトリミング調整パネル -->
+        <section class="crop-panel" aria-labelledby="cropPanelHeading">
+          <div class="crop-panel-head">
+            <div class="crop-target-info">
+              <h2 id="cropPanelHeading" class="section-heading">トリミング調整</h2>
+              <span id="cropTargetBadge" class="crop-target-badge">調整する画像を選択してください</span>
+            </div>
+
+            <div class="crop-head-actions">
+              <button type="button" id="cropChangeCharBtn" class="btn btn-secondary btn-sm" disabled>
+                キャラを変更
+              </button>
+              <button type="button" id="cropResetBtn" class="btn btn-secondary btn-sm" disabled>
+                位置・大きさをリセット
+              </button>
+            </div>
+          </div>
+
+          <div id="cropSlotPills" class="crop-slot-pills" role="group" aria-label="トリミング対象の切り替え">
+            <!-- JSで動的生成 -->
+          </div>
+
+          <div class="crop-sliders-grid">
+            <div class="slider-control">
+              <div class="slider-head">
+                <label for="cropScaleRange" class="control-label">大きさ（拡大・縮小）</label>
+                <div class="slider-head-right">
+                  <label class="inline-check">
+                    <input type="checkbox" id="applyScaleAllCheckbox" />
+                    <span>全員に適用</span>
+                  </label>
+                  <span id="cropScaleValue" class="slider-value tabular-nums">100%</span>
+                </div>
+              </div>
+              <div class="slider-row">
+                <button type="button" id="cropScaleDownBtn" class="step-btn" aria-label="縮小" disabled>−</button>
+                <input
+                  type="range"
+                  id="cropScaleRange"
+                  class="range-input"
+                  min="50"
+                  max="300"
+                  step="1"
+                  value="100"
+                  disabled
+                />
+                <button type="button" id="cropScaleUpBtn" class="step-btn" aria-label="拡大" disabled>＋</button>
+              </div>
+            </div>
+
+            <div class="slider-control">
+              <div class="slider-head">
+                <label for="cropOffsetXRange" class="control-label">左右の位置</label>
+                <span id="cropOffsetXValue" class="slider-value tabular-nums">0</span>
+              </div>
+              <div class="slider-row">
+                <button type="button" id="cropLeftBtn" class="step-btn" aria-label="左へ移動" disabled>←</button>
+                <input
+                  type="range"
+                  id="cropOffsetXRange"
+                  class="range-input"
+                  min="-300"
+                  max="300"
+                  step="1"
+                  value="0"
+                  disabled
+                />
+                <button type="button" id="cropRightBtn" class="step-btn" aria-label="右へ移動" disabled>→</button>
+              </div>
+            </div>
+
+            <div class="slider-control">
+              <div class="slider-head">
+                <label for="cropOffsetYRange" class="control-label">上下の位置</label>
+                <span id="cropOffsetYValue" class="slider-value tabular-nums">0</span>
+              </div>
+              <div class="slider-row">
+                <button type="button" id="cropUpBtn" class="step-btn" aria-label="上へ移動" disabled>↑</button>
+                <input
+                  type="range"
+                  id="cropOffsetYRange"
+                  class="range-input"
+                  min="-300"
+                  max="300"
+                  step="1"
+                  value="0"
+                  disabled
+                />
+                <button type="button" id="cropDownBtn" class="step-btn" aria-label="下へ移動" disabled>↓</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- まとめ画像カスタマイズ & ステータス -->
+      <section class="surface-card settings-card" aria-labelledby="settingsHeading">
+        <h2 id="settingsHeading" class="section-heading widget-title">出力レイアウトと表示設定</h2>
+
+        <div class="layout-options-grid">
+          <div class="form-group">
+            <span class="control-label">並びと向き</span>
+            <div class="chip-row" role="group" aria-label="出力画像の向き">
+              <button type="button" class="filter-chip is-active" data-orientation="horizontal">横並び（横長）</button>
+              <button type="button" class="filter-chip" data-orientation="vertical">縦並び（縦長）</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="control-label">縦横比</span>
+            <div class="chip-row" role="group" aria-label="出力画像の縦横比">
+              <button type="button" class="filter-chip is-active" data-aspect-ratio="16:9">16:9</button>
+              <button type="button" class="filter-chip" data-aspect-ratio="19.5:9">19.5:9</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="control-label">アイコン位置</span>
+            <div class="chip-row" role="group" aria-label="アイコンの配置位置">
+              <button type="button" id="markPosStartBtn" class="filter-chip is-active" data-mark-pos="start">上</button>
+              <button type="button" id="markPosEndBtn" class="filter-chip" data-mark-pos="end">下</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="control-label">画像テーマ</span>
+            <div class="chip-row" role="group" aria-label="まとめ画像のテーマ">
+              <button type="button" class="filter-chip is-active" data-canvas-theme="dark">ダーク</button>
+              <button type="button" class="filter-chip" data-canvas-theme="light">ライト</button>
+              <button type="button" class="filter-chip" data-canvas-theme="element">元素カラー調</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggles-grid">
+          <label class="toggle-row">
+            <span class="toggle-text">アイコン</span>
+            <input type="checkbox" id="showMarkToggle" class="toggle-input" checked />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-text">キャラ名</span>
+            <input type="checkbox" id="showNameToggle" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-text">グループ名</span>
+            <input type="checkbox" id="showGroupToggle" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-text">データソース表記</span>
+            <input type="checkbox" id="showCreditToggle" class="toggle-input" checked />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-text">旅人・ドールを含める</span>
+            <input type="checkbox" id="includeTravelerToggle" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="stats-grid">
+          <div class="stat-row">
+            <span class="stat-label">選択済み枠</span>
+            <span class="stat-value tabular-nums" id="statSelectedSlots">0 / 7</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">レアリティ内訳</span>
+            <span class="stat-value tabular-nums" id="statRarityBreakdown">★5: 0 / ★4: 0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">取得済みキャラ数</span>
+            <span class="stat-value tabular-nums" id="statTotalChars">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">データ最終取得</span>
+            <span class="stat-value stat-value-meta tabular-nums" id="statLastUpdated">取得前</span>
+          </div>
+        </div>
+
+        <footer class="site-footer">
+          <p class="meta-text">
+            データ提供: <a href="https://genshin-db-api.vercel.app/" target="_blank" rel="noopener noreferrer">genshin-db-api</a> /
+            画像アセット: <a href="https://enka.network/" target="_blank" rel="noopener noreferrer">Enka.Network</a>
+          </p>
+          <p class="meta-text">
+            本サイトは非公式ファンツールです。原神のキャラクターおよび関連画像の権利は COGNOSPHERE PTE. LTD. / HoYoverse に帰属します。
+          </p>
+        </footer>
+      </section>
+    </main>
+
+    <!-- 右サイドパネル：キャラクター選択 -->
+    <aside id="selectorSidebar" class="selector-sidebar" aria-label="キャラクター選択パネル">
+      <div class="sidebar-widget selector-panel">
+        <div class="mode-tabs-bar">
+          <div class="tabs-list" role="tablist" aria-label="グループ切り替えタブ">
+            <button
+              type="button"
+              class="tab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-mode="element"
+            >
+              元素ごと
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-mode="region"
+            >
+              地域ごと
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-mode="weapon"
+            >
+              武器ごと
+            </button>
+          </div>
+          <span class="mode-progress tabular-nums" id="modeProgressText">0 / 7</span>
+        </div>
+
+        <div class="sidebar-controls-row">
+          <div class="slots-count-control">
+            <span class="control-label-inline">1枠の人数</span>
+            <div class="chip-row" role="group" aria-label="1グループあたりの選択枠数">
+              <button type="button" class="filter-chip is-active" data-slots="1">1体</button>
+              <button type="button" class="filter-chip" data-slots="2">2体</button>
+              <button type="button" class="filter-chip" data-slots="3">3体</button>
+            </div>
+          </div>
+
+          <button type="button" id="resetModeBtn" class="btn btn-secondary btn-sm">
+            全解除
+          </button>
+        </div>
+
+        <div id="slotsList" class="slots-list" aria-live="polite">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- モバイル下部固定タブバー -->
+  <nav class="mobile-bottom-nav" aria-label="モバイルナビゲーション">
+    <button type="button" class="bottom-nav-item is-active" data-mode="element">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3c2.5 3.5 6 6.7 6 11a6 6 0 1 1-12 0c0-4.3 3.5-7.5 6-11Z" />
+      </svg>
+      <span>元素</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-mode="region">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
+      </svg>
+      <span>地域</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-mode="weapon">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M14.5 4.5L19.5 9.5L9.5 19.5L4.5 19.5L4.5 14.5L14.5 4.5Z" />
+        <path d="M12 7l5 5" />
+      </svg>
+      <span>武器</span>
+    </button>
+    <button type="button" id="mobileJumpSelectorBtn" class="bottom-nav-item">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M3 19a6 6 0 0 1 12 0M16 11h5M18.5 8.5v5" />
+      </svg>
+      <span>キャラ選択</span>
+    </button>
+  </nav>
+
+  <!-- キャラクター選択モーダル -->
+  <div
+    id="pickerModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pickerModalTitle"
+    hidden
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="pickerModalTitle" class="section-heading">キャラクターを選択</h2>
+          <p id="pickerModalSubtitle" class="meta-text"></p>
+        </div>
+        <button type="button" id="pickerCloseBtn" class="icon-btn" aria-label="閉じる">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="search-field modal-search">
+          <svg class="search-field-icon icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="pickerSearchInput"
+            class="search-input"
+            placeholder="キャラクター名で絞り込み"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="modal-filters">
+          <div class="chip-row" role="group" aria-label="レアリティで絞り込み">
+            <button type="button" class="filter-chip is-active" data-rarity="all">すべて</button>
+            <button type="button" class="filter-chip" data-rarity="5">★5</button>
+            <button type="button" class="filter-chip" data-rarity="4">★4</button>
+          </div>
+          <button type="button" id="pickerClearSlotBtn" class="btn btn-secondary btn-sm">
+            選択を解除
+          </button>
+        </div>
+      </div>
+
+      <div id="pickerGrid" class="picker-grid" role="list">
+        <!-- JSで動的生成 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
