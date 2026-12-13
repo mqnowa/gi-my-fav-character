@@ -268,21 +268,28 @@ export function getCachedCharacterArtworkSync(character) {
       return { img, isIconFallback: resolved.isIconFallback };
     }
   }
-  const gachaHit = artworkLru.get(character.gachaImageUrl);
-  if (gachaHit) {
-    return { img: gachaHit, isIconFallback: false };
+  const gachaUrls = [character.gachaImageUrl, character.gachaFallbackUrl].filter(Boolean);
+  for (const url of gachaUrls) {
+    const hit = artworkLru.get(url);
+    if (hit) {
+      return { img: hit, isIconFallback: false };
+    }
   }
-  if (isNegativeCached(character.gachaImageUrl)) {
-    const iconHit = artworkLru.get(character.iconImageUrl);
-    if (iconHit) {
-      return { img: iconHit, isIconFallback: true };
+  const allGachaFailed = gachaUrls.length > 0 && gachaUrls.every((u) => isNegativeCached(u));
+  if (allGachaFailed) {
+    const iconUrls = [character.iconImageUrl, character.iconFallbackUrl].filter(Boolean);
+    for (const url of iconUrls) {
+      const hit = artworkLru.get(url);
+      if (hit) {
+        return { img: hit, isIconFallback: true };
+      }
     }
   }
   return null;
 }
 
 /**
- * キャラの立ち絵（404時はアイコンへ自動フォールバック）を 3 層キャッシュ経由で読み込む
+ * キャラの立ち絵（Enka -> Project Amber -> アイコンへ自動フォールバック）を 3 層キャッシュ経由で読み込む
  */
 export async function loadCharacterArtwork(character) {
   if (!character) return null;
@@ -300,25 +307,29 @@ export async function loadCharacterArtwork(character) {
     }
   }
 
-  try {
-    const img = await loadCachedImage(character.gachaImageUrl, { bucket: "artwork" });
-    characterResolvedUrlMap.set(character.id, {
-      url: character.gachaImageUrl,
-      isIconFallback: false,
-    });
-    return { img, isIconFallback: false };
-  } catch {
+  const gachaCandidates = [character.gachaImageUrl, character.gachaFallbackUrl].filter(Boolean);
+  for (const url of gachaCandidates) {
     try {
-      const img = await loadCachedImage(character.iconImageUrl, { bucket: "artwork" });
-      characterResolvedUrlMap.set(character.id, {
-        url: character.iconImageUrl,
-        isIconFallback: true,
-      });
-      return { img, isIconFallback: true };
+      const img = await loadCachedImage(url, { bucket: "artwork" });
+      characterResolvedUrlMap.set(character.id, { url, isIconFallback: false });
+      return { img, isIconFallback: false };
     } catch {
-      return null;
+      // 次の立ち絵候補へ
     }
   }
+
+  const iconCandidates = [character.iconImageUrl, character.iconFallbackUrl].filter(Boolean);
+  for (const url of iconCandidates) {
+    try {
+      const img = await loadCachedImage(url, { bucket: "artwork" });
+      characterResolvedUrlMap.set(character.id, { url, isIconFallback: true });
+      return { img, isIconFallback: true };
+    } catch {
+      // 次のアイコン候補へ
+    }
+  }
+
+  return null;
 }
 
 /**

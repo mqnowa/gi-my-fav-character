@@ -10,7 +10,7 @@ import { DEFAULT_CROP, normalizeCrop } from "./state.js";
 const FONT_FAMILY =
   '"Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif';
 const SITE_CREDIT_TEXT = "mqnowa.github.io/gi-my-fav-character";
-const DATA_CREDIT_TEXT = "Data: genshin-db-api / Assets: Enka.Network";
+const DATA_CREDIT_TEXT = "Data: Project Amber / Assets: Enka.Network";
 
 let fontsReadyResolved = false;
 

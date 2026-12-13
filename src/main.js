@@ -553,7 +553,12 @@ function renderSlotsList() {
       });
 
       if (char) {
-        const thumb = createCrossOriginImage(char.iconImageUrl, char.name, "side-slot-thumb");
+        const thumb = createCrossOriginImage(
+          char.iconImageUrl,
+          char.name,
+          "side-slot-thumb",
+          char.iconFallbackUrl
+        );
         const info = document.createElement("span");
         info.className = "side-slot-info";
 
@@ -1045,7 +1050,12 @@ function renderPickerGrid() {
 
     const avatarWrap = document.createElement("span");
     avatarWrap.className = "picker-avatar-wrap";
-    const img = createCrossOriginImage(char.iconImageUrl, char.name, "picker-avatar");
+    const img = createCrossOriginImage(
+      char.iconImageUrl,
+      char.name,
+      "picker-avatar",
+      char.iconFallbackUrl
+    );
 
     const badge = document.createElement("span");
     badge.className = `picker-rarity-badge rarity-${char.rarity} tabular-nums`;
@@ -1139,7 +1149,12 @@ function renderGlobalSearchResults() {
     item.className = "search-result-item";
     item.setAttribute("role", "option");
 
-    const avatar = createCrossOriginImage(char.iconImageUrl, char.name, "search-result-avatar");
+    const avatar = createCrossOriginImage(
+      char.iconImageUrl,
+      char.name,
+      "search-result-avatar",
+      char.iconFallbackUrl
+    );
     const meta = document.createElement("span");
     meta.className = "search-result-meta";
 
